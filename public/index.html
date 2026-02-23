@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tasker-Ai - Smart Assistant</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>Tasker-Ai</h1>
+            </div>
+            <div class="task-section">
+                <h2>Pending Tasks</h2>
+                <ul id="task-list">
+                    <!-- Tasks will be loaded here -->
+                </ul>
+            </div>
+        </aside>
+
+        <main class="chat-container">
+            <header class="chat-header">
+                <div class="status">
+                    <span class="status-dot"></span>
+                    <span>AI Assistant Online</span>
+                </div>
+                <button id="reset-btn" title="Reset History">Reset</button>
+            </header>
+
+            <div id="chat-window" class="chat-window">
+                <div class="message ai">
+                    <p>Hello! I'm Tasker-Ai. How can I assist you with your tasks or questions today?</p>
+                </div>
+            </div>
+
+            <form id="chat-form" class="chat-input-area">
+                <input type="text" id="user-input"
+                    placeholder="Type your request here (e.g. 'Add buy milk to my tasks')..." autocomplete="off">
+                <button type="submit" id="send-btn">
+                    <svg viewBox="0 0 24 24" width="24" height="24">
+                        <path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+                    </svg>
+                </button>
+            </form>
+        </main>
+    </div>
+
+    <script>
+        const chatWindow = document.getElementById('chat-window');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const taskList = document.getElementById('task-list');
+        const resetBtn = document.getElementById('reset-btn');
+
+        async function loadTasks() {
+            try {
+                const res = await fetch('/api/tasks');
+                const tasks = await res.json();
+                taskList.innerHTML = '';
+                tasks.forEach(task => {
+                    const li = document.createElement('li');
+                    li.className = task.completed ? 'completed' : '';
+                    li.innerHTML = `
+                        <span class="task-desc">${task.description}</span>
+                        ${task.completed ? '<span class="task-check">Done</span>' : `<span class="task-id">#${task.id}</span>`}
+                    `;
+                    taskList.appendChild(li);
+                });
+            } catch (err) {
+                console.error('Failed to load tasks', err);
+            }
+        }
+
+        function appendMessage(role, text) {
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+            div.innerHTML = `<p>${text}</p>`;
+            chatWindow.appendChild(div);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            userInput.value = '';
+            appendMessage('user', message);
+
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+                const data = await res.json();
+                if (data.error) {
+                    appendMessage('ai', 'Error: ' + data.error);
+                } else {
+                    appendMessage('ai', data.text);
+                }
+                loadTasks();
+            } catch (err) {
+                appendMessage('ai', 'Connection error. Please try again.');
+            }
+        });
+
+        resetBtn.addEventListener('click', async () => {
+            await fetch('/api/reset', { method: 'POST' });
+            chatWindow.innerHTML = '<div class="message ai"><p>How can I help?</p></div>';
+        });
+
+        // Initial load
+        loadTasks();
+    </script>
+</body>
+
+</html>
