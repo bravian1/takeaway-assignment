@@ -13,8 +13,8 @@ A lightweight AI assistant that helps users manage everyday tasks through natura
 
 1. **Clone the repository**:
    ```bash
-  git clone https://github.com/bravian1/takeaway-assignment.git
-   cd takeaway-assignment
+   git clone https://github.com/bravian1/takeaway-assignment.git
+   cd tasker-ai
    ```
 
 2. **Install dependencies**:
